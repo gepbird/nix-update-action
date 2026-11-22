@@ -83,7 +83,7 @@ runs:
   steps:
     - uses: yaxitech/nix-install-pkgs-action@4eb8a6112bd0717c46f5e1a24e4fca4408fdd0d2 # v7
       with:
-        packages: "nix-update,jq"
+        packages: "jq"
         # Explicitly empty: the default "." and the previous "nixpkgs" breaks on Nix >= 2.35
         # (the store path from `nix flake metadata` isn't fetched), and an
         # empty value makes `nixpkgs#...` resolve via the flake registry.
@@ -131,7 +131,11 @@ runs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
         fi
     - name: Run nix-update
-      run: $GITHUB_ACTION_PATH/nix-update.sh
+      run: |
+        # Pin the upstream fix for lazy flake sources in Nix 2.35 (Mic92/nix-update#698).
+        nix_update_path=$(nix build --no-link --print-out-paths 'github:Mic92/nix-update/dcef4fdd7edbd9ef83c701e5d92a3df81fbd0e33#nix-update')
+        export PATH="$nix_update_path/bin:$PATH"
+        "$GITHUB_ACTION_PATH/nix-update.sh"
       shell: bash
       env:
         PACKAGES: ${{ inputs.packages }}
